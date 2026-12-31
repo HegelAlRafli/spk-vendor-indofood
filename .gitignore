@@ -1,0 +1,23 @@
+# Dependencies dan hasil build
+node_modules/
+dist/
+
+# Vercel dan environment
+.vercel/
+.env
+.env.*
+!.env.example
+
+# Log dan berkas sistem operasi
+*.log
+.DS_Store
+Thumbs.db
+
+# Konfigurasi editor / IDE
+.vscode/
+.idea/
+
+# Dokumen kerja internal, panduan tahap lama, dan arsip validasi
+validasi-*/
+Prompt_*.md
+Panduan_Supabase_14_4.md

@@ -1,0 +1,322 @@
+{
+  "kasus": "Mesin pengemasan otomatis Chitato",
+  "simulasi": true,
+  "kriteria": [
+    {
+      "kode": "C01",
+      "nama": "Harga mesin",
+      "atribut": "Cost",
+      "poin": 25,
+      "satuan": "Rp"
+    },
+    {
+      "kode": "C02",
+      "nama": "Kapasitas produksi",
+      "atribut": "Benefit",
+      "poin": 30,
+      "satuan": "kemasan/jam"
+    },
+    {
+      "kode": "C03",
+      "nama": "Konsumsi energi",
+      "atribut": "Cost",
+      "poin": 15,
+      "satuan": "kWh/1.000 kemasan"
+    },
+    {
+      "kode": "C04",
+      "nama": "Garansi",
+      "atribut": "Benefit",
+      "poin": 5,
+      "satuan": "bulan"
+    },
+    {
+      "kode": "C05",
+      "nama": "Biaya perawatan",
+      "atribut": "Cost",
+      "poin": 15,
+      "satuan": "Rp/tahun"
+    },
+    {
+      "kode": "C06",
+      "nama": "Dukungan teknis",
+      "atribut": "Benefit",
+      "poin": 10,
+      "satuan": "skor 1–5"
+    }
+  ],
+  "ahp": [
+    {
+      "kiri": "C01",
+      "kanan": "C02",
+      "pembilang": 1,
+      "penyebut": 2
+    },
+    {
+      "kiri": "C01",
+      "kanan": "C03",
+      "pembilang": 2,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C01",
+      "kanan": "C04",
+      "pembilang": 4,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C01",
+      "kanan": "C05",
+      "pembilang": 2,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C01",
+      "kanan": "C06",
+      "pembilang": 2,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C02",
+      "kanan": "C03",
+      "pembilang": 2,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C02",
+      "kanan": "C04",
+      "pembilang": 5,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C02",
+      "kanan": "C05",
+      "pembilang": 2,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C02",
+      "kanan": "C06",
+      "pembilang": 3,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C03",
+      "kanan": "C04",
+      "pembilang": 3,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C03",
+      "kanan": "C05",
+      "pembilang": 1,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C03",
+      "kanan": "C06",
+      "pembilang": 2,
+      "penyebut": 1
+    },
+    {
+      "kiri": "C04",
+      "kanan": "C05",
+      "pembilang": 1,
+      "penyebut": 3
+    },
+    {
+      "kiri": "C04",
+      "kanan": "C06",
+      "pembilang": 1,
+      "penyebut": 2
+    },
+    {
+      "kiri": "C05",
+      "kanan": "C06",
+      "pembilang": 2,
+      "penyebut": 1
+    }
+  ],
+  "vendor": [
+    {
+      "kode": "A01",
+      "nama": "Vendor A",
+      "x": [
+        590000000.0,
+        3900.0,
+        1.4,
+        24.0,
+        30000000.0,
+        4.3
+      ]
+    },
+    {
+      "kode": "A02",
+      "nama": "Vendor B",
+      "x": [
+        780000000.0,
+        5400.0,
+        1.25,
+        36.0,
+        42000000.0,
+        5.0
+      ]
+    },
+    {
+      "kode": "A03",
+      "nama": "Vendor C",
+      "x": [
+        480000000.0,
+        3300.0,
+        1.65,
+        18.0,
+        22000000.0,
+        3.0
+      ]
+    },
+    {
+      "kode": "A04",
+      "nama": "Vendor D",
+      "x": [
+        655000000.0,
+        4500.0,
+        1.1199999999999999,
+        24.0,
+        27000000.0,
+        3.8000000000000003
+      ]
+    },
+    {
+      "kode": "A05",
+      "nama": "Vendor E",
+      "x": [
+        458000000.0,
+        3060.0,
+        2.06,
+        12.0,
+        19000000.0,
+        2.0
+      ]
+    },
+    {
+      "kode": "A06",
+      "nama": "Vendor F",
+      "x": [
+        880000000.0,
+        5940.0,
+        1.5500000000000003,
+        30.0,
+        51000000.0,
+        4.5
+      ]
+    },
+    {
+      "kode": "A07",
+      "nama": "Vendor G",
+      "x": [
+        620000000.0,
+        4080.0,
+        0.96,
+        18.0,
+        24000000.0,
+        3.2
+      ]
+    },
+    {
+      "kode": "A08",
+      "nama": "Vendor H",
+      "x": [
+        730000000.0,
+        4680.0,
+        1.31,
+        36.0,
+        31000000.0,
+        4.5
+      ]
+    },
+    {
+      "kode": "A09",
+      "nama": "Vendor I",
+      "x": [
+        525000000.0,
+        3600.0,
+        1.78,
+        24.0,
+        17000000.0,
+        2.2
+      ]
+    },
+    {
+      "kode": "A10",
+      "nama": "Vendor J",
+      "x": [
+        685000000.0,
+        4860.0,
+        1.48,
+        30.0,
+        36000000.0,
+        3.7
+      ]
+    },
+    {
+      "kode": "A11",
+      "nama": "Vendor K",
+      "x": [
+        565000000.0,
+        3720.0,
+        1.2200000000000002,
+        12.0,
+        21000000.0,
+        4.6
+      ]
+    },
+    {
+      "kode": "A12",
+      "nama": "Vendor L",
+      "x": [
+        805000000.0,
+        5520.0,
+        0.9,
+        24.0,
+        37000000.0,
+        3.3000000000000003
+      ]
+    },
+    {
+      "kode": "A13",
+      "nama": "Vendor M",
+      "x": [
+        640000000.0,
+        4200.0,
+        1.5999999999999999,
+        36.0,
+        26000000.0,
+        3.9
+      ]
+    },
+    {
+      "kode": "A14",
+      "nama": "Vendor N",
+      "x": [
+        500000000.0,
+        3180.0,
+        1.37,
+        18.0,
+        25000000.0,
+        4.0
+      ]
+    },
+    {
+      "kode": "A15",
+      "nama": "Vendor O",
+      "x": [
+        695000000.0,
+        4620.0,
+        1.08,
+        30.0,
+        28000000.0,
+        4.3
+      ]
+    }
+  ]
+}
