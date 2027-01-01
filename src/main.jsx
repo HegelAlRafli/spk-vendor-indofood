@@ -14,7 +14,6 @@ import {
   Menu,
   X,
   Database,
-  Package,
   ChevronRight,
   Boxes,
   Grid2X2,
@@ -23,8 +22,9 @@ import './style.css'
 import { muat } from './data.js'
 import { Dashboard, Compare, Conclusion } from './Ringkasan'
 import { AHP, Method } from './Perhitungan'
-import { Ctx } from './ui'
+import { Ctx, Sumber, warnaSumber } from './ui'
 import { useSimulasi, InfoSimulasi, DataSimulasi, EditAHP } from './Kelola'
+import { RuangPengadaan } from './Pengadaan.jsx'
 
 const daftar = [
   ['Dashboard', LayoutDashboard, 'dashboard'],
@@ -39,22 +39,6 @@ const daftar = [
   ['Kesimpulan', ClipboardCheck, 'kesimpulan'],
 ]
 const group = { 0: 'Utama', 3: 'Perhitungan', 8: 'Analisis' }
-const warnaSumber = (sumber) =>
-  sumber === 'Supabase'
-    ? 'cloud'
-    : sumber === 'Simulasi lokal'
-      ? 'simulasi'
-      : sumber === 'Data cadangan'
-        ? 'backup'
-        : 'local'
-function Sumber({ sumber }) {
-  return (
-    <span className={'source ' + warnaSumber(sumber)} title={'Sumber data: ' + sumber}>
-      <i aria-hidden="true" />
-      <span>{sumber}</span>
-    </span>
-  )
-}
 function Logo() {
   return (
     <div className="logo">
@@ -105,7 +89,10 @@ const bacaHalaman = () =>
     daftar.findIndex((x) => x[2] === location.hash.slice(1)),
   )
 function App({ model: asli }) {
-  const { model, simpan, pesan, tutupPesan } = useSimulasi(asli)
+  const utama = useSimulasi(asli)
+  return <RuangPengadaan utama={utama} Tampilan={Tampilan} />
+}
+function Tampilan({ model, simpan, pesan, tutupPesan, aktif, pemilih, info }) {
   const [page, setPage] = useState(bacaHalaman)
   const drawer = useRef(),
     help = useRef(),
@@ -128,9 +115,9 @@ function App({ model: asli }) {
     return () => window.removeEventListener('hashchange', sync)
   }, [])
   useEffect(() => {
-    document.title = daftar[page][0] + ' · SPK Vendor Mesin INDOFOOD'
+    document.title = daftar[page][0] + ' · ' + model.data.kasus + ' · SPK Vendor Mesin INDOFOOD'
     title.current.focus({ preventScroll: true })
-  }, [page])
+  }, [page, model.data.kasus])
   const props = { page, go, sumber: model.sumber }
   return (
     <Ctx.Provider value={{ ...model, ...model.data, ...model.hasil, go, simpan, pesan, tutupPesan }}>
@@ -156,8 +143,12 @@ function App({ model: asli }) {
           </button>
         </div>
         <p>
-          Tujuannya memilih vendor mesin pengemasan Chitato dari {model.data.vendor.length} penawaran
-          simulasi.
+          Gunakan tombol <b>Pengadaan</b> di bagian atas untuk membuka kasus lain, membuat draf pengadaan
+          baru, atau mencoba contoh mi instan.
+        </p>
+        <p>
+          Pilih vendor untuk <b>{model.data.kasus}</b> dari {model.data.vendor.length} penawaran dan{' '}
+          {model.data.kriteria.length} kriteria simulasi.
         </p>
         {[
           [2, 'Periksa data vendor', 'Tambah, ubah, atau hapus penawaran pada Data Alternatif.'],
@@ -187,11 +178,10 @@ function App({ model: asli }) {
             >
               <Menu />
             </button>
-            <Package size={20} className="blue pack" />
-            <span className="headtitle">Mesin Pengemasan Chitato</span>
+            {pemilih}
           </div>
           <div className="flex headact">
-            <Sumber sumber={model.sumber} />
+            <Sumber sumber={model.sumber} cls="head-source" />
             <button className="help" onClick={() => help.current.showModal()} aria-label="Panduan">
               <BookOpen size={18} />
               <span>Panduan</span>
@@ -199,7 +189,8 @@ function App({ model: asli }) {
           </div>
         </header>
         <main>
-          <InfoSimulasi />
+          {info}
+          {!aktif && <InfoSimulasi />}
           <div className="row heading">
             <div>
               <h1 ref={title} tabIndex={-1}>
@@ -238,9 +229,9 @@ function App({ model: asli }) {
               <AHP />
             </>
           ) : page < 8 ? (
-            <Method key={page} m={page - 4} />
+            <Method key={page + '-' + model.data.vendor.length + '-' + Boolean(model.lokal)} m={page - 4} />
           ) : page === 8 ? (
-            <Compare />
+            <Compare key={model.hasil.skenario.length + '-' + Boolean(model.lokal)} />
           ) : (
             <Conclusion />
           )}

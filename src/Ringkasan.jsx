@@ -18,7 +18,8 @@ import {
 import Mesin from './Mesin'
 
 function Hero({ akhir = false }) {
-  const { vendor, awal, go, lokal } = useSPK()
+  const { vendor, awal, go, lokal, data } = useSPK()
+  const isPengadaanLokal = Boolean(data.pengadaanId)
   const hasil = ringkasKeputusan(awal, vendor)
   const v = vendor[awal[0].juara]
   return (
@@ -27,27 +28,26 @@ function Hero({ akhir = false }) {
       <div className="lead">
         <span className="eyebrow">
           <Trophy size={18} />
-          {lokal
-            ? 'Hasil simulasi lokal (S0)'
-            : hasil.sepakat
-              ? 'Rekomendasi simulasi awal (S0)'
-              : 'Ringkasan evaluasi awal (S0)'}
+          {isPengadaanLokal
+            ? 'Hasil pengadaan lokal (S0)'
+            : lokal
+              ? 'Hasil simulasi lokal (S0)'
+              : hasil.sepakat
+                ? 'Rekomendasi simulasi awal (S0)'
+                : 'Evaluasi bobot awal (S0)'}
         </span>
         <div className="winner">
           {hasil.judul}
           {hasil.sepakat && <small>{v.kode}</small>}
         </div>
         {hasil.sepakat ? (
-          <div>
-            {lokal
-              ? 'Peringkat pertama pada keempat metode untuk data simulasi di browser ini (bukan rekomendasi resmi perusahaan).'
-              : 'Peringkat pertama pada keempat metode untuk dataset simulasi awal.'}
-          </div>
+          <div>{v.nama} memimpin keempat metode pada bobot awal.</div>
         ) : (
           <div className="sp-kelompok-list" aria-label="Pengelompokan peringkat pertama per metode">
             {hasil.kelompok.map((g) => (
               <div key={g.kunci} className="sp-kelompok-item">
-                <b>{g.labelVendor}</b> · <span>{g.namaMetode}</span>
+                <b>{g.labelVendor}</b>
+                <small>{g.namaMetode}</small>
               </div>
             ))}
           </div>
@@ -99,6 +99,8 @@ function Ranking({ s = 0, limit = Infinity }) {
 }
 
 export function Dashboard() {
+  const { data, lokal } = useSPK()
+  const isPengadaanLokal = Boolean(data.pengadaanId)
   return (
     <>
       <Hero />
@@ -107,6 +109,13 @@ export function Dashboard() {
         <Weight />
       </div>
       <Ranking limit={5} />
+      <p className="fine">
+        {isPengadaanLokal
+          ? `Simulasi akademik (${data.kasus}) · Tersimpan lokal di browser ini dan tidak mewakili keputusan resmi perusahaan.`
+          : lokal
+            ? 'Simulasi akademik · Perubahan masukan tersimpan lokal di browser ini dan tidak mewakili keputusan resmi perusahaan.'
+            : 'Simulasi akademik pengadaan mesin · Hasil evaluasi bobot awal (S0) tidak mewakili keputusan resmi perusahaan.'}
+      </p>
     </>
   )
 }
@@ -192,7 +201,8 @@ export function Compare() {
             <div className="sp-kelompok-list">
               {keputusanS.kelompok.map((g) => (
                 <div key={g.kunci} className="sp-kelompok-item">
-                  <b>{g.labelVendor}</b> · <span>{g.namaMetode}</span>
+                  <b>{g.labelVendor}</b>
+                  <small>{g.namaMetode}</small>
                 </div>
               ))}
             </div>
@@ -201,7 +211,8 @@ export function Compare() {
         <p>
           Penomoran skenario mengikuti struktur kriteria aktif ({pilihan.length} skenario termasuk S0).
           Uji +5 poin dibuat untuk kriteria dengan bobot awal di bawah 95% pada kedua skema.{' '}
-          {!standar && 'Skenario Prioritas harga dan Prioritas kapasitas hanya aktif pada struktur enam kriteria awal.'}
+          {!standar &&
+            'Skenario Prioritas harga dan Prioritas kapasitas khusus untuk enam kriteria awal kasus utama.'}
         </p>
         <details>
           <summary>
@@ -253,7 +264,8 @@ export function Compare() {
 }
 
 export function Conclusion() {
-  const { awal, vendor, kriteria, lokal, go } = useSPK()
+  const { awal, vendor, kriteria, lokal, go, data } = useSPK()
+  const isPengadaanLokal = Boolean(data.pengadaanId)
   const hasil = ringkasKeputusan(awal, vendor)
   const v = vendor[awal[0].juara]
   const iHarga = kriteria.findIndex((k) => k.kode === 'C01')
@@ -266,9 +278,11 @@ export function Conclusion() {
   return (
     <>
       <p>
-        {lokal
-          ? 'Ringkasan evaluasi skenario awal (S0) berdasarkan data simulasi lokal di browser ini.'
-          : 'Ringkasan evaluasi skenario awal (S0) pada simulasi akademik pengadaan mesin Chitato.'}
+        {isPengadaanLokal
+          ? `Ringkasan evaluasi skenario awal (S0) pada simulasi pengadaan lokal ${data.kasus} di browser ini.`
+          : lokal
+            ? `Ringkasan evaluasi skenario awal (S0) berdasarkan data simulasi lokal ${data.kasus} di browser ini.`
+            : `Ringkasan evaluasi skenario awal (S0) pada simulasi akademik ${data.kasus}.`}
       </p>
       <Hero akhir />
       {hasil.sepakat ? (
@@ -305,7 +319,8 @@ export function Conclusion() {
             <div className="sp-kelompok-list">
               {hasil.kelompok.map((g) => (
                 <div key={g.kunci} className="sp-kelompok-item">
-                  <b>{g.labelVendor}</b> · <span>{g.namaMetode}</span>
+                  <b>{g.labelVendor}</b>
+                  <small>{g.namaMetode}</small>
                 </div>
               ))}
             </div>
@@ -318,9 +333,11 @@ export function Conclusion() {
       </div>
       {!hasil.sepakat && <Ranking limit={Math.max(5, ...awal.map((m) => m.terbaik.length))} />}
       <Note>
-        {lokal
-          ? 'Simulasi lokal sedang aktif di browser ini. Hasil di atas merupakan simulasi akademik atas perubahan masukan Anda dan bukan rekomendasi atau keputusan resmi perusahaan.'
-          : 'Hasil di atas berlaku untuk dataset simulasi akademik dan bobot awal (S0), bukan keputusan pengadaan resmi perusahaan. Perubahan prioritas bobot dapat menghasilkan pemenang berbeda.'}
+        {isPengadaanLokal
+          ? `Pengadaan lokal (${data.kasus}) tersimpan hanya di browser ini untuk latihan simulasi akademik dan terpisah dari studi kasus utama Chitato. Hasil di atas bukan rekomendasi atau keputusan resmi perusahaan.`
+          : lokal
+            ? 'Simulasi lokal sedang aktif di browser ini. Hasil di atas merupakan simulasi akademik atas perubahan masukan Anda dan bukan rekomendasi atau keputusan resmi perusahaan.'
+            : 'Hasil di atas berlaku untuk dataset simulasi akademik dan bobot awal (S0), bukan keputusan pengadaan resmi perusahaan. Perubahan prioritas bobot dapat menghasilkan pemenang berbeda.'}
       </Note>
     </>
   )
