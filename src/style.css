@@ -218,6 +218,10 @@ footer.backup svg,
 footer.backup b {
   color: #9f5208;
 }
+footer.simulasi svg,
+footer.simulasi b {
+  color: #0054a6;
+}
 footer.local svg {
   color: #6b7d93;
 }
@@ -291,6 +295,14 @@ header .flex {
 }
 .source.backup i {
   background: #e07a16;
+}
+.source.simulasi {
+  background: #e8f3ff;
+  border-color: #bfd9f8;
+  color: #004a92;
+}
+.source.simulasi i {
+  background: #065fc4;
 }
 .blue {
   color: var(--act);
@@ -438,6 +450,7 @@ main > p {
   color: #e2f1ff;
   line-height: 1.5;
   width: fit-content;
+  max-width: 62%;
 }
 .eyebrow {
   font-weight: 600;
@@ -551,12 +564,14 @@ button.mrow:hover,
 tbody tr:hover {
   background: #f5f9ff;
 }
-.methodname {
+.methodname,
+.mrow .methodname {
   font-size: 13.5px;
   letter-spacing: -0.015em;
   gap: 9px;
   font-weight: 620;
   white-space: nowrap;
+  overflow-wrap: normal;
 }
 .ic {
   display: grid;
@@ -796,9 +811,13 @@ select,
 .stability {
   gap: 14px;
   display: grid;
-  grid-template-columns: 130px 1fr 36px;
+  grid-template-columns: 130px 1fr auto;
   font-size: 13px;
   margin: 13px 0;
+}
+.stability b {
+  text-align: right;
+  white-space: nowrap;
 }
 .title + .pad {
   padding-top: 0;
@@ -1267,7 +1286,7 @@ details[open] > summary svg {
     gap: 10px;
   }
   .stability {
-    grid-template-columns: 112px 1fr 33px;
+    grid-template-columns: 112px 1fr auto;
     gap: 8px;
   }
   summary {

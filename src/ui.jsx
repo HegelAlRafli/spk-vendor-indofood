@@ -6,14 +6,44 @@ export const f = (x, n = 8) => x.toLocaleString('id-ID', { maximumFractionDigits
 export const pct = (x) => f(x * 100, 2) + '%'
 export const skor = (x) =>
   x.toLocaleString('id-ID', { minimumFractionDigits: 8, maximumFractionDigits: 8 })
-export function formatSatuan(nilai, satuan) {
+export function formatSatuan(nilai, satuan, kode) {
   const angka = f(nilai)
-  if (satuan === 'Rp') return 'Rp' + angka
-  if (satuan.startsWith('Rp/')) return 'Rp' + angka + satuan.slice(2)
-  if (satuan === 'skor 1–5') return angka + ' dari 5'
+  if (kode ? kode === 'C01' : satuan === 'Rp') return 'Rp' + angka
+  if (kode ? kode === 'C05' : satuan.startsWith('Rp/')) return 'Rp' + angka + '/tahun'
+  if (kode ? kode === 'C06' : satuan === 'skor 1–5') return angka + ' dari 5'
   return angka + ' ' + satuan
 }
 export const urut = (m) => m.rank.map((_, j) => j).sort((a, b) => m.rank[a] - m.rank[b])
+export function gabungDaftar(item) {
+  if (item.length <= 1) return item[0] || ''
+  if (item.length === 2) return item[0] + ' dan ' + item[1]
+  return item.slice(0, -1).join(', ') + ', dan ' + item.at(-1)
+}
+export function ringkasKeputusan(ms, vendor) {
+  const adaSeri = ms.some((m) => m.terbaik.length > 1)
+  const sepakat = !adaSeri && ms.every((m) => m.juara === ms[0].juara)
+  const seriSepakat = adaSeri && ms.every((m) => m.terbaik.join(',') === ms[0].terbaik.join(','))
+  const peta = new Map()
+  for (const m of ms) {
+    const kunci = m.terbaik.join(',')
+    if (!peta.has(kunci)) {
+      peta.set(kunci, { kunci, indeks: m.terbaik, seri: m.terbaik.length > 1, metode: [] })
+    }
+    peta.get(kunci).metode.push(m.nama)
+  }
+  const kelompok = [...peta.values()].map((g) => {
+    const namaVendor = gabungDaftar(g.indeks.map((idx) => `${vendor[idx].nama} (${vendor[idx].kode})`))
+    const namaMetode = gabungDaftar(g.metode)
+    const labelVendor = g.seri ? 'Peringkat 1 bersama: ' + namaVendor : namaVendor
+    return { ...g, namaVendor, namaMetode, labelVendor, teks: labelVendor + ' · ' + namaMetode }
+  })
+  const judul = sepakat
+    ? vendor[ms[0].juara].nama
+    : seriSepakat
+      ? 'Peringkat 1 bersama'
+      : 'Hasil antar-metode berbeda'
+  return { adaSeri, sepakat, seriSepakat, kelompok, judul }
+}
 export function Panel({ title, action, children, cls = '' }) {
   return (
     <section className={'panel ' + cls}>
@@ -106,7 +136,7 @@ export function Weight({ initial = false }) {
   const { kriteria, langsung, ahp } = useSPK()
   const [useA, set] = useState(initial)
   const w = useA ? ahp.bobot : langsung
-  const batas = Math.ceil(Math.max(...langsung, ...ahp.bobot) * 10) / 10 || 1
+  const batas = Math.ceil(Math.max(0.4, ...langsung, ...ahp.bobot) * 10) / 10
   return (
     <Panel
       title="Bobot kriteria"
@@ -159,7 +189,10 @@ export function Results() {
       {awal.map((m, i) => (
         <button className="mrow" key={i} onClick={() => go(4 + i)}>
           <MethodName m={i} />
-          <span>{vendor[m.juara].nama}</span>
+          <span>
+            {m.terbaik.map((idx) => `${vendor[idx].nama} (${vendor[idx].kode})`).join(', ')}
+            {m.terbaik.length > 1 && <small className="sp-seri-tag">Peringkat 1 bersama</small>}
+          </span>
           <b>{skor(m.skor[m.juara])}</b>
           <ChevronRight size={16} />
         </button>

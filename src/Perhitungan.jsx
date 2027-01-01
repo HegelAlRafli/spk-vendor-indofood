@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { Calculator, ArrowRight } from 'lucide-react'
-import { Panel, Step, Tabel, Vendor, Note, useSPK, urut, f, skor, pct } from './ui'
+import { Panel, Step, Tabel, Vendor, Note, useSPK, urut, f, skor, pct, gabungDaftar } from './ui'
 
 const sum = (a) => a.reduce((x, y) => x + y, 0)
 export function AHP() {
@@ -31,8 +31,8 @@ export function AHP() {
       <Panel title="Detail pembobotan">
         <Step n="1" title="Matriks perbandingan">
           <p>
-            Diagonal bernilai 1. Perbandingan berlawanan menggunakan nilai kebalikan. Contoh C01 terhadap
-            C02 = {f(A[0][1])}, sehingga C02 terhadap C01 = {f(A[1][0])}.
+            Diagonal bernilai 1. Perbandingan berlawanan menggunakan nilai kebalikan. Contoh {kode[0]}{' '}
+            terhadap {kode[1]} = {f(A[0][1])}, sehingga {kode[1]} terhadap {kode[0]} = {f(A[1][0])}.
           </p>
           <Tabel head={['Kode', ...kode]} rows={A.map((r, i) => [kode[i], ...r])} />
         </Step>
@@ -47,7 +47,7 @@ export function AHP() {
               seluruh baris.
             </p>
             <div className="math">
-              C01 = {f(l.total[0])} ÷ {f(sum(l.total))} ≈ {skor(l.bobot[0])}
+              {kode[0]} = {f(l.total[0])} ÷ {f(sum(l.total))} ≈ {skor(l.bobot[0])}
             </div>
             <Tabel
               head={['Kode', ...kode, 'Total', 'Bobot']}
@@ -65,7 +65,7 @@ export function AHP() {
           <div className="math">
             λmaks = rata-rata rasio = {f(lambda)}
             <br />
-            CI = ({f(lambda)} − 6) ÷ 5 ≈ {skor(ci)}
+            CI = ({f(lambda)} − {kode.length}) ÷ {kode.length - 1} ≈ {skor(ci)}
             <br />
             CR = CI ÷ RI = {skor(ci)} ÷ {ri.toLocaleString('id-ID')} ≈ {skor(cr)}
           </div>
@@ -82,7 +82,9 @@ function Langkah({ m, j }) {
   const kode = kriteria.map((k) => k.kode)
   const matrix = (X, label) => (
     <details className="sub">
-      <summary>{label} · 15 vendor</summary>
+      <summary>
+        {label} · {vendor.length} vendor
+      </summary>
       <Tabel active={j} head={['Vendor', ...kode]} rows={X.map((a, i) => [vendor[i].nama, ...a])} />
     </details>
   )
@@ -118,10 +120,15 @@ function Langkah({ m, j }) {
               : 'Gunakan minimum ÷ nilai untuk cost dan nilai ÷ maksimum untuk benefit.'}
           </p>
           <div className="math">
-            Harga mesin · {isTop ? 'x ÷ √Σx²' : 'min(x) ÷ x'}
+            {kriteria[0].nama} ·{' '}
+            {isTop ? 'x ÷ √Σx²' : kriteria[0].atribut === 'Cost' ? 'min(x) ÷ x' : 'x ÷ maks(x)'}
             <br />
-            {isTop ? f(x[0]) + ' ÷ ' + f(r.pembagi[0]) : f(r.acuan[0]) + ' ÷ ' + f(x[0])} ≈{' '}
-            {skor(r.R[j][0])}
+            {isTop
+              ? f(x[0]) + ' ÷ ' + f(r.pembagi[0])
+              : kriteria[0].atribut === 'Cost'
+                ? f(r.acuan[0]) + ' ÷ ' + f(x[0])
+                : f(x[0]) + ' ÷ ' + f(r.acuan[0])}{' '}
+            ≈ {skor(r.R[j][0])}
           </div>
           <Tabel
             mobile
@@ -135,7 +142,7 @@ function Langkah({ m, j }) {
         <>
           <Step n={2} title="Vektor S" open>
             <p>
-              Kalikan enam nilai yang telah dipangkatkan. Sᵢ = ∏ xᵢⱼ<sup>wⱼ</sup>.
+              Kalikan {kriteria.length} nilai yang telah dipangkatkan. Sᵢ = ∏ xᵢⱼ<sup>wⱼ</sup>.
             </p>
             <div className="math">
               S = {x.map((v, k) => f(v) + '^(' + f(r.pangkat[k]) + ')').join(' × ')} ≈ {skor(r.S[j])}
@@ -158,14 +165,14 @@ function Langkah({ m, j }) {
         <Step n={3} title="Matriks terbobot">
           <p>Kalikan setiap nilai normalisasi dengan bobotnya.</p>
           <div className="math">
-            Harga mesin = {skor(r.R[j][0])} × {f(r.w[0])} ≈ {skor(r.Y[j][0])}
+            {kriteria[0].nama} = {skor(r.R[j][0])} × {f(r.w[0])} ≈ {skor(r.Y[j][0])}
           </div>
           {matrix(r.Y, 'Matriks terbobot Y')}
         </Step>
       )}
       {m === 0 && (
         <Step n={4} title="Nilai preferensi">
-          <p>Jumlahkan enam kontribusi berbobot.</p>
+          <p>Jumlahkan {kriteria.length} kontribusi berbobot.</p>
           <div className="math">
             V = {r.Y[j].map(skor).join(' + ')} ≈ {skor(r.skor[j])}
           </div>
@@ -213,6 +220,7 @@ export function Method({ m }) {
     r = awal[m]
   const [j, set] = useState(r.juara),
     [lihat, buka] = useState(false)
+  const idx = vendor[j] ? j : r.juara
   const node = useRef()
   const urutan = urut(r)
   function show(i) {
@@ -232,11 +240,18 @@ export function Method({ m }) {
           ][m]
         }
       </p>
+      {r.terbaik.length > 1 && (
+        <Note>
+          <b>Peringkat 1 bersama:</b>{' '}
+          {gabungDaftar(r.terbaik.map((i) => `${vendor[i].nama} (${vendor[i].kode})`))} memperoleh skor
+          preferensi tertinggi yang sama ({skor(r.skor[r.juara])}).
+        </Note>
+      )}
       <section className="panel focus" ref={node}>
         <div className="row tools">
           <label className="field">
             Pilih vendor
-            <select value={j} onChange={(e) => set(+e.target.value)}>
+            <select value={idx} onChange={(e) => set(+e.target.value)}>
               {vendor.map((v, i) => (
                 <option key={v.kode} value={i}>
                   {v.nama} · {v.kode}
@@ -246,11 +261,13 @@ export function Method({ m }) {
           </label>
           <div>
             <small>Skor preferensi</small>
-            <b>{skor(r.skor[j])}</b>
+            <b>{skor(r.skor[idx])}</b>
           </div>
           <div>
             <small>Peringkat</small>
-            <b>{r.rank[j]} / 15</b>
+            <b>
+              {r.rank[idx]} / {vendor.length}
+            </b>
           </div>
           <button className="btn" aria-expanded={lihat} onClick={() => buka(!lihat)}>
             <Calculator />
@@ -260,16 +277,16 @@ export function Method({ m }) {
         {lihat && (
           <div>
             <div className="fine pad">
-              Contoh untuk {vendor[j].nama}. Pembulatan hanya berlaku pada tampilan.
+              Contoh untuk {vendor[idx].nama}. Pembulatan hanya berlaku pada tampilan.
             </div>
-            <Langkah m={m} j={j} />
+            <Langkah m={m} j={idx} />
           </div>
         )}
       </section>
       <Panel title={'Peringkat ' + r.nama}>
         <Tabel
           head={['Posisi', 'Vendor', 'Skor', 'Detail']}
-          active={urutan.indexOf(j)}
+          active={urutan.indexOf(idx)}
           rows={urutan.map((i) => [
             <b className={'pos p' + r.rank[i]}>{r.rank[i]}</b>,
             <Vendor j={i} />,

@@ -1,3 +1,4 @@
+import dasar from '../data/masukan_chitato.json' with { type: 'json' }
 import { hitungAHP } from './ahp.js'
 
 const jumlah = (a) => a.reduce((s, x) => s + x, 0)
@@ -36,15 +37,28 @@ function topsis(X, w, benefit) {
   return { pembagi, R, Y, plus, minus, dp, dm, skor }
 }
 
-// S0 adalah bobot awal. S1–S6 menaikkan satu bobot sebesar 5 poin persentase.
-function ubah(w, s) {
-  if (s === 0) return w
-  if (s === 7) return w.map(() => 1 / 6)
-  if (s === 8) return [0.4, 0.2, 0.1, 0.05, 0.2, 0.05]
-  if (s === 9) return [0.15, 0.45, 0.15, 0.05, 0.1, 0.1]
-  return w.map((x, j) => (j === s - 1 ? x + 0.05 : x * (1 - 0.05 / (1 - w[s - 1]))))
+// Pertahankan dua skenario khusus Chitato ketika dimensi dan arti kolom sama.
+function skema(kriteria, langsung, bobot) {
+  const opsi = [{ nama: 'Bobot awal', ubah: (w) => w }]
+  kriteria.forEach((k, i) => {
+    if (Math.max(langsung[i], bobot[i]) >= 0.95) return
+    opsi.push({
+      nama: k.nama + ' +5 poin persentase',
+      ubah: (w) => w.map((x, j) => (j === i ? x + 0.05 : x * (1 - 0.05 / (1 - w[i])))),
+    })
+  })
+  opsi.push({ nama: 'Semua bobot sama', ubah: (w) => w.map(() => 1 / w.length) })
+  const standar =
+    kriteria.length === dasar.kriteria.length &&
+    kriteria.every((k, i) =>
+      ['kode', 'nama', 'satuan', 'atribut'].every((key) => k[key] === dasar.kriteria[i][key]),
+    )
+  if (standar) {
+    opsi.push({ nama: 'Prioritas harga', ubah: () => [0.4, 0.2, 0.1, 0.05, 0.2, 0.05] })
+    opsi.push({ nama: 'Prioritas kapasitas', ubah: () => [0.15, 0.45, 0.15, 0.05, 0.1, 0.1] })
+  }
+  return { opsi, standar }
 }
-
 export function hitung(data) {
   const ahp = hitungAHP(data)
   const poin = data.kriteria.map((k) => k.poin)
@@ -52,17 +66,23 @@ export function hitung(data) {
   const benefit = data.kriteria.map((k) => k.atribut === 'Benefit')
   const X = data.vendor.map((v) => v.x)
   const nama = ['SAW', 'WP', 'TOPSIS', 'AHP-TOPSIS']
-  const skenario = Array.from({ length: 10 }, (_, s) =>
+  const { opsi, standar } = skema(data.kriteria, langsung, ahp.bobot)
+  const skenario = opsi.map(({ ubah }) =>
     [saw, wp, topsis, topsis].map((fn, m) => {
-      const w = ubah(m === 3 ? ahp.bobot : langsung, s)
+      const w = ubah(m === 3 ? ahp.bobot : langsung)
+      if (w.some((x) => !Number.isFinite(x) || x <= 0) || Math.abs(jumlah(w) - 1) > 1e-8)
+        throw Error('Periksa bobot skenario.')
       const hasil = fn(X, w, benefit)
+      if (hasil.skor.some((x) => !Number.isFinite(x)))
+        throw Error('Skor tidak terdefinisi. Pastikan nilai vendor bervariasi dan dalam rentang wajar.')
       const rank = peringkat(hasil.skor)
-      return { ...hasil, nama: nama[m], w, rank, juara: rank.indexOf(1) }
+      const terbaik = rank.flatMap((r, i) => (r === 1 ? [i] : []))
+      return { ...hasil, nama: nama[m], w, rank, terbaik, juara: terbaik[0] }
     }),
   )
   const awal = skenario[0]
   const bertahan = awal.map(
-    (metode, m) => skenario.slice(1).filter((uji) => uji[m].rank[metode.juara] === 1).length,
+    (m, i) => skenario.slice(1).filter((s) => m.terbaik.join() === s[i].terbaik.join()).length,
   )
-  return { ahp, langsung, awal, skenario, bertahan }
+  return { ahp, langsung, awal, skenario, bertahan, standar, pilihan: opsi.map((s) => s.nama) }
 }

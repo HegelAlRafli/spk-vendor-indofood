@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Trophy, ArrowRight, RotateCcw, Search } from 'lucide-react'
+import { Trophy, ArrowRight, RotateCcw } from 'lucide-react'
 import {
   useSPK,
   Panel,
@@ -13,12 +13,13 @@ import {
   f,
   pct,
   formatSatuan,
+  ringkasKeputusan,
 } from './ui'
 import Mesin from './Mesin'
 
 function Hero({ akhir = false }) {
-  const { vendor, awal, go } = useSPK()
-  const sepakat = awal.every((m) => m.juara === awal[0].juara)
+  const { vendor, awal, go, lokal } = useSPK()
+  const hasil = ringkasKeputusan(awal, vendor)
   const v = vendor[awal[0].juara]
   return (
     <section className="hero">
@@ -26,32 +27,47 @@ function Hero({ akhir = false }) {
       <div className="lead">
         <span className="eyebrow">
           <Trophy size={18} />
-          Rekomendasi vendor
+          {lokal
+            ? 'Hasil simulasi lokal (S0)'
+            : hasil.sepakat
+              ? 'Rekomendasi simulasi awal (S0)'
+              : 'Ringkasan evaluasi awal (S0)'}
         </span>
         <div className="winner">
-          {sepakat ? v.nama : 'Hasil berbeda'}
-          {sepakat && <small>{v.kode}</small>}
+          {hasil.judul}
+          {hasil.sepakat && <small>{v.kode}</small>}
         </div>
-        <div>
-          {sepakat
-            ? 'Peringkat pertama pada keempat metode.'
-            : 'Periksa perbedaan peringkat pada bobot awal.'}
-        </div>
-        <button onClick={() => go(akhir || !sepakat ? 8 : 9)}>
-          {akhir || !sepakat ? 'Bandingkan hasil' : 'Lihat kesimpulan'} <ArrowRight size={16} />
+        {hasil.sepakat ? (
+          <div>
+            {lokal
+              ? 'Peringkat pertama pada keempat metode untuk data simulasi di browser ini (bukan rekomendasi resmi perusahaan).'
+              : 'Peringkat pertama pada keempat metode untuk dataset simulasi awal.'}
+          </div>
+        ) : (
+          <div className="sp-kelompok-list" aria-label="Pengelompokan peringkat pertama per metode">
+            {hasil.kelompok.map((g) => (
+              <div key={g.kunci} className="sp-kelompok-item">
+                <b>{g.labelVendor}</b> · <span>{g.namaMetode}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <button onClick={() => go(akhir || !hasil.sepakat ? 8 : 9)}>
+          {akhir || !hasil.sepakat ? 'Bandingkan hasil' : 'Lihat kesimpulan'} <ArrowRight size={16} />
         </button>
       </div>
     </section>
   )
 }
-function Ranking({ s = 0, limit = 15 }) {
+
+function Ranking({ s = 0, limit = Infinity }) {
   const { vendor, skenario, go } = useSPK()
   const [order, set] = useState(0)
   const ms = skenario[s]
   const list = urut(ms[order]).slice(0, limit)
   return (
     <Panel
-      title={limit === 15 ? 'Peringkat seluruh vendor' : 'Lima vendor teratas'}
+      title={limit === Infinity ? 'Peringkat seluruh vendor' : 'Lima vendor teratas'}
       action={
         <label className="sort">
           Urutkan menurut{' '}
@@ -73,7 +89,7 @@ function Ranking({ s = 0, limit = 15 }) {
           ...ms.map((m) => <b className={'pos p' + m.rank[j]}>{m.rank[j]}</b>),
         ])}
       />
-      {limit < 15 && (
+      {limit < vendor.length && (
         <button className="link pad" onClick={() => go(8)}>
           Lihat semua {vendor.length} vendor <ArrowRight size={16} />
         </button>
@@ -81,6 +97,7 @@ function Ranking({ s = 0, limit = 15 }) {
     </Panel>
   )
 }
+
 export function Dashboard() {
   return (
     <>
@@ -93,104 +110,27 @@ export function Dashboard() {
     </>
   )
 }
-export function DataPage({ k }) {
-  const { vendor, kriteria, langsung, ahp } = useSPK()
-  const [q, set] = useState('')
-  const data = vendor.filter((v) =>
-    (v.kode + ' ' + v.nama).toLowerCase().includes(q.toLowerCase().trim()),
-  )
-  if (k)
-    return (
-      <>
-        <p>Enam kriteria untuk menilai penawaran vendor mesin.</p>
-        <Panel title="Kriteria penilaian">
-          <Tabel
-            mobile
-            head={['Kriteria', 'Satuan', 'Jenis', 'Langsung', 'AHP']}
-            rows={kriteria.map((x, i) => [
-              <span className="vendor">
-                {x.nama}
-                <small>{x.kode}</small>
-              </span>,
-              x.satuan,
-              <b className={'tag ' + x.atribut}>{x.atribut}</b>,
-              pct(langsung[i]),
-              pct(ahp.bobot[i]),
-            ])}
-          />
-        </Panel>
-        <Note>
-          Untuk <b>cost</b>, nilai lebih kecil lebih baik. Untuk <b>benefit</b>, nilai lebih besar lebih
-          baik. Persentase dibulatkan saat ditampilkan.
-        </Note>
-        <Weight />
-      </>
-    )
-  return (
-    <>
-      <p>Matriks keputusan awal untuk 15 vendor mesin pengemasan Chitato.</p>
-      <Panel
-        title="Daftar vendor"
-        action={
-          <label className="search">
-            <Search size={16} />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => set(e.target.value)}
-              aria-label="Cari vendor"
-              placeholder="Cari nama atau kode"
-            />
-          </label>
-        }
-      >
-        {data.length ? (
-          <Tabel
-            mobile
-            head={[
-              'Vendor',
-              'Harga (juta Rp)',
-              'Kemasan/jam',
-              'kWh/1.000 kemasan',
-              'Garansi (bulan)',
-              'Perawatan (juta Rp/th)',
-              'Dukungan (1–5)',
-            ]}
-            rows={data.map((v) => [
-              <Vendor j={vendor.indexOf(v)} />,
-              ...v.x.map((x, j) => (j === 0 || j === 4 ? x / 1e6 : x)),
-            ])}
-          />
-        ) : (
-          <p className="pad">
-            Vendor tidak ditemukan.{' '}
-            <button className="link" onClick={() => set('')}>
-              Hapus pencarian
-            </button>
-          </p>
-        )}
-      </Panel>
-      <Note>
-        Harga dan biaya perawatan ditampilkan dalam juta rupiah. Perhitungan menggunakan nilai rupiah
-        penuh dari data awal.
-      </Note>
-    </>
-  )
-}
+
 function Stabil() {
-  const { bertahan, awal } = useSPK()
+  const { bertahan, awal, skenario } = useSPK()
+  const banyak = skenario.length - 1
   const max = Math.max(...bertahan)
   return (
     <Panel title="Kestabilan pemenang">
       <div className="pad">
-        <p>Berapa kali vendor peringkat pertama pada bobot awal tetap menang dalam sembilan skenario?</p>
+        <p>
+          Berapa kali pemegang peringkat pertama pada bobot awal (S0) tetap menang dalam {banyak} skenario
+          uji sensitivitas? Jika peringkat pertama seri, seluruh kelompok juara harus tetap sama.
+        </p>
         {bertahan.map((n, i) => (
           <div className="stability" key={i}>
             <MethodName m={i} />
             <span className="track">
-              <i style={{ width: (n / 9) * 100 + '%' }} />
+              <i style={{ width: (banyak ? (n / banyak) * 100 : 0) + '%' }} />
             </span>
-            <b>{n} / 9</b>
+            <b>
+              {n} / {banyak}
+            </b>
           </div>
         ))}
         <p>
@@ -200,33 +140,33 @@ function Stabil() {
               .map((m) => m.nama)
               .join(', ')}
           </b>{' '}
-          paling sering mempertahankan pemenang awal dalam pengujian ini.
+          paling sering mempertahankan pemenang awal dalam {banyak} pengujian skenario aktif.
         </p>
       </div>
     </Panel>
   )
 }
+
 export function Compare() {
-  const { awal, skenario, kriteria, vendor } = useSPK()
+  const { awal, skenario, kriteria, vendor, pilihan, standar } = useSPK()
   const [s, set] = useState(0)
-  const ms = skenario[s]
-  const pilihan = [
-    'Bobot awal',
-    ...kriteria.map((k) => k.nama + ' +5 poin persentase'),
-    'Semua bobot sama',
-    'Prioritas harga',
-    'Prioritas kapasitas',
-  ]
-  const berubah = ms.filter((m, i) => m.juara !== awal[i].juara).length
+  const idx = skenario[s] ? s : 0
+  const ms = skenario[idx]
+  const namaSkenario = pilihan[idx]
+  const keputusanS = ringkasKeputusan(ms, vendor)
+  const berubah = ms.filter((m, i) => m.terbaik.join() !== awal[i].terbaik.join()).length
   const beda = urut(ms[0]).findIndex((j, i) => j !== urut(ms[2])[i])
   return (
     <>
-      <p>Bandingkan peringkat dan lihat pengaruh perubahan prioritas.</p>
+      <p>
+        Bandingkan peringkat keempat metode dan uji pengaruh perubahan prioritas bobot tanpa mengubah
+        data maupun hasil skenario awal (S0).
+      </p>
       <Panel cls="sim">
         <div className="row">
           <label className="field">
             Skenario bobot
-            <select value={s} onChange={(e) => set(+e.target.value)}>
+            <select value={idx} onChange={(e) => set(+e.target.value)}>
               {pilihan.map((n, i) => (
                 <option key={i} value={i}>
                   S{i} · {n}
@@ -234,18 +174,39 @@ export function Compare() {
               ))}
             </select>
           </label>
-          <button className="outline" onClick={() => set(0)} disabled={!s}>
+          <button className="outline" onClick={() => set(0)} disabled={!idx}>
             <RotateCcw size={16} />
-            Kembali ke bobot awal
+            Kembali ke S0 · Bobot awal
           </button>
         </div>
         <p aria-live="polite">
-          {s
-            ? berubah + ' dari 4 metode berganti pemenang. Simulasi hanya berlaku di halaman ini.'
-            : 'S0 menggunakan bobot awal. Pilih S1–S9 untuk mencoba skenario lain.'}
+          {idx
+            ? `Pada S${idx} (${namaSkenario}), ${berubah} dari 4 metode berganti pemenang dibanding S0. Simulasi skenario ini hanya berlaku di halaman ini.`
+            : `Aktif S0 (${namaSkenario}). Pilih skenario S1 sampai S${pilihan.length - 1} untuk menguji sensitivitas perubahan bobot.`}
+        </p>
+        {!keputusanS.sepakat && (
+          <div className="sp-kelompok-panel">
+            <b>
+              {keputusanS.judul} pada S{idx} · {namaSkenario}
+            </b>
+            <div className="sp-kelompok-list">
+              {keputusanS.kelompok.map((g) => (
+                <div key={g.kunci} className="sp-kelompok-item">
+                  <b>{g.labelVendor}</b> · <span>{g.namaMetode}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        <p>
+          Penomoran skenario mengikuti struktur kriteria aktif ({pilihan.length} skenario termasuk S0).
+          Uji +5 poin dibuat untuk kriteria dengan bobot awal di bawah 95% pada kedua skema.{' '}
+          {!standar && 'Skenario Prioritas harga dan Prioritas kapasitas hanya aktif pada struktur enam kriteria awal.'}
         </p>
         <details>
-          <summary>Rincian bobot S{s}</summary>
+          <summary>
+            Rincian bobot S{idx} · {namaSkenario}
+          </summary>
           <Tabel
             head={['Kriteria', 'SAW, WP, TOPSIS', 'AHP-TOPSIS']}
             rows={kriteria.map((k, j) => [k.nama, pct(ms[0].w[j]), pct(ms[3].w[j])])}
@@ -253,62 +214,113 @@ export function Compare() {
         </details>
       </Panel>
       <div className="four">
-        {ms.map((m, i) => (
-          <section className="panel mini" key={i}>
-            <MethodName m={i} />
-            <strong>{vendor[m.juara].nama}</strong>
-            <small>
-              {!s
-                ? 'Peringkat 1'
-                : m.juara === awal[i].juara
-                  ? 'Pemenang tetap'
-                  : 'Semula ' + vendor[awal[i].juara].nama}
-            </small>
-          </section>
-        ))}
+        {ms.map((m, i) => {
+          const seri = m.terbaik.length > 1
+          const tetap = m.terbaik.join() === awal[i].terbaik.join()
+          const labelJuara = m.terbaik.map((j) => `${vendor[j].nama} (${vendor[j].kode})`).join(', ')
+          const labelAwal = awal[i].terbaik.map((j) => `${vendor[j].nama} (${vendor[j].kode})`).join(', ')
+          return (
+            <section className="panel mini" key={i}>
+              <MethodName m={i} />
+              <strong>{labelJuara}</strong>
+              <small>
+                {!idx
+                  ? seri
+                    ? 'Peringkat 1 bersama'
+                    : 'Peringkat 1'
+                  : tetap
+                    ? seri
+                      ? 'Peringkat 1 bersama · tetap'
+                      : 'Pemenang tetap'
+                    : (seri ? 'Peringkat 1 bersama · semula ' : 'Semula ') + labelAwal}
+              </small>
+            </section>
+          )
+        })}
       </div>
       <Note>
         {beda < 0
-          ? 'Urutan SAW dan TOPSIS sama.'
+          ? 'Urutan SAW dan TOPSIS sama pada skenario ini.'
           : 'SAW dan TOPSIS mulai berbeda di posisi ' + (beda + 1) + '.'}{' '}
-        SAW menjumlahkan kontribusi, sedangkan TOPSIS mengukur jarak ke solusi ideal. WP mengalikan nilai
-        berpangkat sehingga nilai rendah pada satu kriteria dapat mengubah urutannya. Bandingkan posisi
-        vendor karena skala skor tiap metode berbeda.
+        SAW menjumlahkan kontribusi terboboti, sedangkan TOPSIS mengukur jarak ke solusi ideal positif dan
+        negatif. WP mengalikan nilai berpangkat sehingga nilai rendah pada satu kriteria dapat mengubah
+        urutan. Bandingkan peringkat tiap metode, jangan menjumlahkan skor lintas metode.
       </Note>
       <Stabil />
-      <Ranking s={s} />
+      <Ranking s={idx} />
     </>
   )
 }
+
 export function Conclusion() {
-  const { awal, vendor, kriteria } = useSPK()
+  const { awal, vendor, kriteria, lokal, go } = useSPK()
+  const hasil = ringkasKeputusan(awal, vendor)
   const v = vendor[awal[0].juara]
-  const same = awal.every((m) => m.juara === awal[0].juara)
+  const iHarga = kriteria.findIndex((k) => k.kode === 'C01')
+  const iKap = kriteria.findIndex((k) => k.kode === 'C02')
+  const narasiAsli =
+    iHarga >= 0 &&
+    iKap >= 0 &&
+    kriteria[iHarga].nama === 'Harga mesin' &&
+    kriteria[iKap].nama === 'Kapasitas produksi'
   return (
     <>
-      <p>Keputusan untuk skenario awal (S0) pada simulasi pengadaan mesin Chitato.</p>
+      <p>
+        {lokal
+          ? 'Ringkasan evaluasi skenario awal (S0) berdasarkan data simulasi lokal di browser ini.'
+          : 'Ringkasan evaluasi skenario awal (S0) pada simulasi akademik pengadaan mesin Chitato.'}
+      </p>
       <Hero akhir />
-      {same && (
-        <Panel title={'Dasar pemilihan ' + v.nama}>
+      {hasil.sepakat ? (
+        <Panel title={'Dasar peringkat teratas · ' + v.nama + ' (' + v.kode + ')'}>
           <div className="pad">
             <p>
-              {v.nama} menghasilkan {f(v.x[1])} kemasan per jam dengan harga Rp{f(v.x[0])}. Keempat
-              metode menempatkannya di posisi pertama saat seluruh kriteria dipertimbangkan.
+              {narasiAsli
+                ? `${v.nama} menghasilkan ${f(v.x[iKap])} kemasan per jam dengan harga Rp${f(v.x[iHarga])}. `
+                : ''}
+              Keempat metode menempatkan {v.nama} ({v.kode}) di peringkat pertama secara konsisten untuk{' '}
+              {kriteria.length} kriteria aktif pada bobot awal (S0).
             </p>
           </div>
           <Tabel
             head={['Kriteria', 'Penawaran']}
-            rows={kriteria.map((k, j) => [k.nama, formatSatuan(v.x[j], k.satuan)])}
+            rows={kriteria.map((k, j) => [k.nama, formatSatuan(v.x[j], k.satuan, k.kode)])}
           />
+        </Panel>
+      ) : (
+        <Panel
+          title={hasil.judul}
+          action={
+            <button className="link" onClick={() => go(8)}>
+              Bandingkan hasil <ArrowRight size={15} />
+            </button>
+          }
+        >
+          <div className="pad">
+            <p>
+              {hasil.seriSepakat
+                ? 'Lebih dari satu vendor memperoleh skor tertinggi yang sama pada keempat metode. Seluruh pemegang peringkat pertama ditampilkan bersama tanpa memilih berdasarkan urutan data.'
+                : 'Keempat metode tidak menghasilkan satu pemenang tunggal yang sama pada bobot awal (S0). Skor antar-metode memiliki skala perhitungan berbeda sehingga tidak dijumlahkan, tidak dirata-ratakan, dan tidak diputuskan otomatis melalui suara terbanyak.'}
+            </p>
+            <div className="sp-kelompok-list">
+              {hasil.kelompok.map((g) => (
+                <div key={g.kunci} className="sp-kelompok-item">
+                  <b>{g.labelVendor}</b> · <span>{g.namaMetode}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </Panel>
       )}
       <div className="grid">
         <Results />
         <Stabil />
       </div>
+      {!hasil.sepakat && <Ranking limit={Math.max(5, ...awal.map((m) => m.terbaik.length))} />}
       <Note>
-        Rekomendasi berlaku untuk data simulasi dan bobot awal. Prioritas pengadaan yang berbeda dapat
-        mengubah pemenang.
+        {lokal
+          ? 'Simulasi lokal sedang aktif di browser ini. Hasil di atas merupakan simulasi akademik atas perubahan masukan Anda dan bukan rekomendasi atau keputusan resmi perusahaan.'
+          : 'Hasil di atas berlaku untuk dataset simulasi akademik dan bobot awal (S0), bukan keputusan pengadaan resmi perusahaan. Perubahan prioritas bobot dapat menghasilkan pemenang berbeda.'}
       </Note>
     </>
   )

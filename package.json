@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "test": "node uji/cek.js",
+    "test:crud": "node uji/crud.js",
     "build": "vite build",
     "preview": "vite preview",
     "hubungkan": "node uji/hubungkan.js --simpan",
