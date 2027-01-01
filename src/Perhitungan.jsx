@@ -218,13 +218,14 @@ function Langkah({ m, j }) {
 export function Method({ m }) {
   const { awal, vendor } = useSPK(),
     r = awal[m]
-  const [j, set] = useState(r.juara),
+  const [kodePilih, setKodePilih] = useState(() => vendor[r.juara]?.kode),
     [lihat, buka] = useState(false)
-  const idx = vendor[j] ? j : r.juara
+  const posisi = vendor.findIndex((v) => v.kode === kodePilih)
+  const idx = posisi >= 0 ? posisi : r.juara
   const node = useRef()
   const urutan = urut(r)
   function show(i) {
-    set(i)
+    setKodePilih(vendor[i]?.kode)
     buka(true)
     requestAnimationFrame(() => node.current?.scrollIntoView({ block: 'start' }))
   }
@@ -251,7 +252,7 @@ export function Method({ m }) {
         <div className="row tools">
           <label className="field">
             Pilih vendor
-            <select value={idx} onChange={(e) => set(+e.target.value)}>
+            <select value={idx} onChange={(e) => setKodePilih(vendor[+e.target.value]?.kode)}>
               {vendor.map((v, i) => (
                 <option key={v.kode} value={i}>
                   {v.nama} · {v.kode}

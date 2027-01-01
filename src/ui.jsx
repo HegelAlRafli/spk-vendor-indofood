@@ -14,6 +14,22 @@ export function formatSatuan(nilai, satuan, kode) {
   return angka + ' ' + satuan
 }
 export const urut = (m) => m.rank.map((_, j) => j).sort((a, b) => m.rank[a] - m.rank[b])
+export const warnaSumber = (sumber) =>
+  sumber === 'Supabase'
+    ? 'cloud'
+    : sumber === 'Simulasi lokal'
+      ? 'simulasi'
+      : sumber === 'Data cadangan'
+        ? 'backup'
+        : 'local'
+export function Sumber({ sumber, cls = '' }) {
+  return (
+    <span className={('source ' + warnaSumber(sumber) + ' ' + cls).trim()} title={'Sumber data: ' + sumber}>
+      <i aria-hidden="true" />
+      <span>{sumber}</span>
+    </span>
+  )
+}
 export function gabungDaftar(item) {
   if (item.length <= 1) return item[0] || ''
   if (item.length === 2) return item[0] + ' dan ' + item[1]
@@ -41,7 +57,7 @@ export function ringkasKeputusan(ms, vendor) {
     ? vendor[ms[0].juara].nama
     : seriSepakat
       ? 'Peringkat 1 bersama'
-      : 'Hasil antar-metode berbeda'
+      : 'Hasil berbeda'
   return { adaSeri, sepakat, seriSepakat, kelompok, judul }
 }
 export function Panel({ title, action, children, cls = '' }) {

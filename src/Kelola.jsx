@@ -11,7 +11,7 @@ import {
   Check,
   AlertCircle,
 } from 'lucide-react'
-import { Panel, Tabel, Weight, useSPK, f, pct, skor } from './ui'
+import { Panel, Tabel, Weight, Sumber, useSPK, f, pct, skor } from './ui'
 import { bacaSimulasi, tulisSimulasi, terapkan, angka, baru } from './simulasi.js'
 import { hitungAHP } from './ahp.js'
 import './kelola.css'
@@ -97,7 +97,7 @@ function DialogReset({ sumberAwal, tutup, konfirmasi }) {
 }
 
 export function InfoSimulasi() {
-  const { lokal, rusak, pesan, simpan, sumberAwal, sumber, tutupPesan } = useSPK()
+  const { data, lokal, rusak, pesan, simpan, sumberAwal, sumber, tutupPesan } = useSPK()
   const [tanyaReset, setTanyaReset] = useState(false)
   const pemicuRef = useRef(null)
   function tutupDialog() {
@@ -106,13 +106,25 @@ export function InfoSimulasi() {
   }
   return (
     <>
+      {!lokal && !rusak && (
+        <div className="sp-mobile-id">
+          <strong>{data.kasus}</strong>
+          <Sumber sumber={sumber} />
+        </div>
+      )}
       {(lokal || rusak) && (
         <div className={'sp-info ' + (rusak ? 'sp-info-rusak' : '')}>
-          <span>
-            {rusak
-              ? 'Penyimpanan lokal tidak terbaca. Data awal sedang digunakan.'
-              : 'Simulasi lokal aktif · Perubahan hanya tersimpan di browser ini.'}
-          </span>
+          <div className="sp-info-teks">
+            <div className="sp-info-head">
+              <strong className="sp-info-kasus">{data.kasus}</strong>
+              <Sumber sumber={sumber} cls="sp-mobile-only" />
+            </div>
+            <span>
+              {rusak
+                ? 'Penyimpanan lokal tidak terbaca. Data awal sedang digunakan.'
+                : 'Simulasi tersimpan di browser ini.'}
+            </span>
+          </div>
           <button
             ref={pemicuRef}
             type="button"

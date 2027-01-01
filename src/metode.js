@@ -38,7 +38,7 @@ function topsis(X, w, benefit) {
 }
 
 // Pertahankan dua skenario khusus Chitato ketika dimensi dan arti kolom sama.
-function skema(kriteria, langsung, bobot) {
+function skema(kriteria, langsung, bobot, khusus = true) {
   const opsi = [{ nama: 'Bobot awal', ubah: (w) => w }]
   kriteria.forEach((k, i) => {
     if (Math.max(langsung[i], bobot[i]) >= 0.95) return
@@ -49,6 +49,7 @@ function skema(kriteria, langsung, bobot) {
   })
   opsi.push({ nama: 'Semua bobot sama', ubah: (w) => w.map(() => 1 / w.length) })
   const standar =
+    khusus &&
     kriteria.length === dasar.kriteria.length &&
     kriteria.every((k, i) =>
       ['kode', 'nama', 'satuan', 'atribut'].every((key) => k[key] === dasar.kriteria[i][key]),
@@ -66,7 +67,7 @@ export function hitung(data) {
   const benefit = data.kriteria.map((k) => k.atribut === 'Benefit')
   const X = data.vendor.map((v) => v.x)
   const nama = ['SAW', 'WP', 'TOPSIS', 'AHP-TOPSIS']
-  const { opsi, standar } = skema(data.kriteria, langsung, ahp.bobot)
+  const { opsi, standar } = skema(data.kriteria, langsung, ahp.bobot, !data.pengadaanId)
   const skenario = opsi.map(({ ubah }) =>
     [saw, wp, topsis, topsis].map((fn, m) => {
       const w = ubah(m === 3 ? ahp.bobot : langsung)

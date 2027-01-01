@@ -420,7 +420,6 @@
 .sp-tabel th {
   padding-inline: 13px;
 }
-.winner,
 .mrow span,
 .mini strong,
 .bars span,
@@ -430,6 +429,9 @@
   white-space: normal;
 }
 .winner {
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
   flex-wrap: wrap;
 }
 .vendor {
@@ -454,30 +456,54 @@
   margin-top: 10px;
 }
 .sp-kelompok-item {
+  display: grid;
+  gap: 2px;
   padding: 9px 13px;
   border-radius: 10px;
   background: #f6f9fd;
   border: 1px solid #e3ebf5;
   font-size: 13.5px;
-  line-height: 1.5;
+  line-height: 1.45;
+}
+.sp-kelompok-item small {
+  font-size: 12.5px;
+  color: #49607a;
 }
 .hero .lead {
   z-index: 1;
 }
 @media (min-width: 841px) {
   .hero .lead {
-    max-width: 54%;
+    max-width: 56%;
   }
 }
 .hero .sp-kelompok-list {
-  margin-top: 8px;
+  margin-top: 10px;
 }
 .hero .sp-kelompok-item {
   background: #033e8fd9;
   border-color: #ffffff45;
   color: white;
-  padding: 8px 12px;
-  font-size: 13px;
+  padding: 9px 13px;
+  font-size: 13.5px;
+}
+.hero .sp-kelompok-item small {
+  color: #d7ebff;
+  font-size: 12.5px;
+}
+@media (max-width: 720px) {
+  .hero .mesin {
+    display: none;
+  }
+  .hero .lead {
+    max-width: 100%;
+    width: 100%;
+    padding: 18px 16px;
+  }
+  .hero .winner {
+    font-size: 25px;
+    line-height: 1.25;
+  }
 }
 .sp-seri-tag {
   display: inline-block;
