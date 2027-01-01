@@ -21,9 +21,10 @@ import {
 } from 'lucide-react'
 import './style.css'
 import { muat } from './data.js'
-import { Dashboard, DataPage, Compare, Conclusion } from './Ringkasan'
+import { Dashboard, Compare, Conclusion } from './Ringkasan'
 import { AHP, Method } from './Perhitungan'
 import { Ctx } from './ui'
+import { useSimulasi, InfoSimulasi, DataSimulasi, EditAHP } from './Kelola'
 
 const daftar = [
   ['Dashboard', LayoutDashboard, 'dashboard'],
@@ -39,7 +40,13 @@ const daftar = [
 ]
 const group = { 0: 'Utama', 3: 'Perhitungan', 8: 'Analisis' }
 const warnaSumber = (sumber) =>
-  sumber === 'Supabase' ? 'cloud' : sumber === 'Data cadangan' ? 'backup' : 'local'
+  sumber === 'Supabase'
+    ? 'cloud'
+    : sumber === 'Simulasi lokal'
+      ? 'simulasi'
+      : sumber === 'Data cadangan'
+        ? 'backup'
+        : 'local'
 function Sumber({ sumber }) {
   return (
     <span className={'source ' + warnaSumber(sumber)} title={'Sumber data: ' + sumber}>
@@ -97,7 +104,8 @@ const bacaHalaman = () =>
     0,
     daftar.findIndex((x) => x[2] === location.hash.slice(1)),
   )
-function App({ model }) {
+function App({ model: asli }) {
+  const { model, simpan, pesan, tutupPesan } = useSimulasi(asli)
   const [page, setPage] = useState(bacaHalaman)
   const drawer = useRef(),
     help = useRef(),
@@ -125,7 +133,7 @@ function App({ model }) {
   }, [page])
   const props = { page, go, sumber: model.sumber }
   return (
-    <Ctx.Provider value={{ ...model, ...model.data, ...model.hasil, go }}>
+    <Ctx.Provider value={{ ...model, ...model.data, ...model.hasil, go, simpan, pesan, tutupPesan }}>
       <aside>
         <Navigasi {...props} />
       </aside>
@@ -147,10 +155,14 @@ function App({ model }) {
             <X />
           </button>
         </div>
-        <p>Tujuannya memilih vendor mesin pengemasan Chitato dari 15 penawaran simulasi.</p>
+        <p>
+          Tujuannya memilih vendor mesin pengemasan Chitato dari {model.data.vendor.length} penawaran
+          simulasi.
+        </p>
         {[
-          [2, 'Periksa data vendor', 'Lihat harga, kapasitas dan empat kriteria lainnya.'],
-          [3, 'Pahami bobot AHP', 'Periksa konsistensi penilaian berpasangan.'],
+          [2, 'Periksa data vendor', 'Tambah, ubah, atau hapus penawaran pada Data Alternatif.'],
+          [1, 'Kelola kriteria', 'Sesuaikan poin bobot langsung dan nilai tiap vendor.'],
+          [3, 'Atur bobot AHP', 'Ubah penilaian berpasangan dan periksa konsistensi.'],
           [4, 'Telusuri perhitungan', 'Pilih vendor dan buka rumus di setiap tahap.'],
           [8, 'Uji prioritas lain', 'Pilih skenario dan lihat apakah pemenang berubah.'],
         ].map(([i, n, d], j) => (
@@ -187,6 +199,7 @@ function App({ model }) {
           </div>
         </header>
         <main>
+          <InfoSimulasi />
           <div className="row heading">
             <div>
               <h1 ref={title} tabIndex={-1}>
@@ -196,10 +209,11 @@ function App({ model }) {
                 <div className="stats">
                   <span>
                     <Factory />
-                    15 vendor
+                    {model.data.vendor.length} vendor
                   </span>
                   <span>
-                    <SlidersHorizontal />6 kriteria
+                    <SlidersHorizontal />
+                    {model.data.kriteria.length} kriteria
                   </span>
                   <span>
                     <Layers />4 metode
@@ -217,9 +231,12 @@ function App({ model }) {
           {page === 0 ? (
             <Dashboard />
           ) : page < 3 ? (
-            <DataPage key={page} k={page === 1} />
+            <DataSimulasi key={page} k={page === 1} />
           ) : page === 3 ? (
-            <AHP />
+            <>
+              <EditAHP />
+              <AHP />
+            </>
           ) : page < 8 ? (
             <Method key={page} m={page - 4} />
           ) : page === 8 ? (
